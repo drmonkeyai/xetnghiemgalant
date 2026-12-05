@@ -1,16 +1,31 @@
-# React + Vite
+# Phòng xét nghiệm Galant
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Công cụ tính nhanh cho Phòng xét nghiệm Galant:
 
-Currently, two official plugins are available:
+- **Creatinin Clearance (Cockcroft-Gault)** và **CKD-EPI 2021**, kèm phân độ mức lọc cầu thận G1–G5 (KDIGO 2012).
+- **LDL-C** theo Sampson (NIH 2020) và Friedewald, kèm Non-HDL-C.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Trang chạy tại:
 
-## React Compiler
+- https://xetnghiemgalant.pages.dev (Cloudflare Pages, tự cập nhật khi đẩy lên `main`)
+- https://drmonkeyai.github.io/xetnghiemgalant/ (GitHub Pages)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+"10 ca gần nhất" chỉ lưu trong trình duyệt của máy đang dùng, không gửi đi đâu.
 
-## Expanding the ESLint configuration
+## Chạy trên máy
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run dev      # mở http://localhost:5173
+npm run lint
+npm run build    # kết quả trong dist/
+```
+
+## Nguồn công thức
+
+- Cockcroft DW, Gault MH. Nephron 1976;16(1):31-41.
+- Inker LA và cs. (CKD-EPI 2021). N Engl J Med 2021;385:1737-1749.
+- KDIGO 2012 Clinical Practice Guideline for CKD. Kidney Int Suppl 2013;3:1-150.
+- Friedewald WT và cs. Clin Chem 1972;18(6):499-502.
+- Sampson M và cs. JAMA Cardiol 2020;5(5):540-548. doi:10.1001/jamacardio.2020.0013
+  (hệ số phương trình chưa đối chiếu với toàn văn bài báo)

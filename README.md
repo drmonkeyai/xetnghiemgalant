@@ -28,4 +28,7 @@ npm run build    # kết quả trong dist/
 - KDIGO 2012 Clinical Practice Guideline for CKD. Kidney Int Suppl 2013;3:1-150.
 - Friedewald WT và cs. Clin Chem 1972;18(6):499-502.
 - Sampson M và cs. JAMA Cardiol 2020;5(5):540-548. doi:10.1001/jamacardio.2020.0013
-  (hệ số phương trình chưa đối chiếu với toàn văn bài báo)
+  (hệ số đối chiếu qua 3 bài báo in lại nguyên văn; chưa đọc được toàn văn bài gốc)
+
+Chi tiết nguồn và trạng thái đối chiếu từng công thức: [src/lib/formulas.js](src/lib/formulas.js).
+Kiểm công thức: `npm test`.

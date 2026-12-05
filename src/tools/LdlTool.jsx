@@ -2,38 +2,20 @@ import { useState } from "react";
 import { HistoryPanel, NumberField, SaveButton, SegmentedControl } from "../components/ui.jsx";
 import { useCaseHistory } from "../lib/useCaseHistory.js";
 import { convertInputText } from "../lib/units.js";
+import {
+  CHOL_FACTOR,
+  TG_FACTOR,
+  cholToMgDl,
+  friedewald,
+  lipidUnitWarning,
+  sampson,
+  tgToMgDl,
+} from "../lib/formulas.js";
 
-/*
- * Nguồn công thức:
- * - Friedewald WT, Levy RI, Fredrickson DS. Clin Chem 1972;18(6):499-502.
- *   LDL-C = TC − HDL-C − TG/5 (mg/dL). Không dùng khi TG ≥ 400 mg/dL.
- * - Sampson M và cs. JAMA Cardiol 2020;5(5):540-548. doi:10.1001/jamacardio.2020.0013
- *   LDL-C = TC/0,948 − HDL-C/0,971 − (TG/8,56 + TG×Non-HDL-C/2140 − TG²/16100) − 9,44 (mg/dL).
- *   Áp dụng cho TG ≤ 800 mg/dL.
- *   TRẠNG THÁI: phạm vi TG đã đối chiếu với tóm tắt bài báo; các hệ số CHƯA đối chiếu với toàn văn.
- * Quy đổi đơn vị: cholesterol 1 mmol/L = 38,67 mg/dL; triglycerid 1 mmol/L = 88,57 mg/dL.
- */
-
-const CHOL_FACTOR = 38.67;
-const TG_FACTOR = 88.57;
-const FRIEDEWALD_TG_LIMIT = 400; // mg/dL
-const SAMPSON_TG_LIMIT = 800; // mg/dL
-
-function toMgDl(value, unit, factor) {
-  return unit === "mg/dL" ? value : value * factor;
-}
+// Nguồn và trạng thái đối chiếu công thức: xem src/lib/formulas.js
 
 function fromMgDl(valueMgDl, unit) {
   return unit === "mg/dL" ? valueMgDl : valueMgDl / CHOL_FACTOR;
-}
-
-function friedewald(tc, hdl, tg) {
-  return tc - hdl - tg / 5;
-}
-
-function sampson(tc, hdl, tg) {
-  const nonHdl = tc - hdl;
-  return tc / 0.948 - hdl / 0.971 - (tg / 8.56 + (tg * nonHdl) / 2140 - (tg * tg) / 16100) - 9.44;
 }
 
 function formatChol(valueMgDl, unit) {
@@ -72,9 +54,10 @@ export default function LdlTool() {
   const hdlNum = Number(hdlValue);
   const tgNum = Number(tgValue);
 
-  const tc = toMgDl(tcNum, unit, CHOL_FACTOR);
-  const hdl = toMgDl(hdlNum, unit, CHOL_FACTOR);
-  const tg = toMgDl(tgNum, unit, TG_FACTOR);
+  const tc = cholToMgDl(tcNum, unit);
+  const hdl = cholToMgDl(hdlNum, unit);
+  const tg = tgToMgDl(tgNum, unit);
+  const unitWarning = lipidUnitWarning(tc, unit);
 
   let inputError = null;
   if (!(tcNum > 0) || !(hdlNum > 0) || !(tgNum > 0)) {
@@ -86,12 +69,12 @@ export default function LdlTool() {
   const canCalculate = inputError === null;
   const nonHdl = canCalculate ? tc - hdl : null;
 
-  const fwApplicable = canCalculate && tg < FRIEDEWALD_TG_LIMIT;
-  const fw = fwApplicable ? friedewald(tc, hdl, tg) : null;
+  const fw = canCalculate ? friedewald(tc, hdl, tg) : null;
+  const fwApplicable = fw !== null;
   const fwValid = fw !== null && fw > 0;
 
-  const spApplicable = canCalculate && tg <= SAMPSON_TG_LIMIT;
-  const sp = spApplicable ? sampson(tc, hdl, tg) : null;
+  const sp = canCalculate ? sampson(tc, hdl, tg) : null;
+  const spApplicable = sp !== null;
   const spValid = sp !== null && sp > 0;
 
   const tgLimitFw = unit === "mg/dL" ? "400 mg/dL" : "4,52 mmol/L";
@@ -181,6 +164,8 @@ export default function LdlTool() {
             Triglycerid {canCalculate ? tg.toFixed(0) : "—"}
           </div>
         </div>
+
+        {unitWarning && <div className="unit-warning">⚠ {unitWarning}</div>}
       </section>
 
       {/* Kết quả */}

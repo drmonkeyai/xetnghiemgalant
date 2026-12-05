@@ -2,56 +2,20 @@ import { useMemo, useState } from "react";
 import { HistoryPanel, NumberField, SaveButton, SegmentedControl } from "../components/ui.jsx";
 import { useCaseHistory } from "../lib/useCaseHistory.js";
 import { convertInputText } from "../lib/units.js";
+import {
+  EGFR_DECIMALS,
+  GFR_CATEGORIES,
+  SCR_FACTOR,
+  ckdEpi2021,
+  cockcroftGault,
+  gfrCategory,
+  scrToMgDl,
+  scrUnitWarning,
+} from "../lib/formulas.js";
 
 const MAX_AGE = 130;
 
-function convertScrToMgDl(value, unit) {
-  if (unit === "mg/dL") return value;
-  return value / 88.4;
-}
-
-function cockcroftGault(age, weightKg, sex, scrMgDl) {
-  let result = ((140 - age) * weightKg) / (72 * scrMgDl);
-  if (sex === "Nữ") result *= 0.85;
-  return result;
-}
-
-function ckdEpi2021(age, sex, scrMgDl) {
-  const isFemale = sex === "Nữ";
-  const kappa = isFemale ? 0.7 : 0.9;
-  const alpha = isFemale ? -0.241 : -0.302;
-  const sexFactor = isFemale ? 1.012 : 1;
-
-  const ratio = scrMgDl / kappa;
-
-  return (
-    142 *
-    Math.pow(Math.min(ratio, 1), alpha) *
-    Math.pow(Math.max(ratio, 1), -1.2) *
-    Math.pow(0.9938, age) *
-    sexFactor
-  );
-}
-
-/*
- * Phân độ mức lọc cầu thận (GFR categories) theo KDIGO 2012
- * (Kidney Int Suppl 2013;3:1-150). Ngưỡng: mL/phút/1,73 m².
- */
-const GFR_CATEGORIES = [
-  { code: "G1", min: 90, range: "≥ 90", label: "Bình thường hoặc cao", tone: "g1" },
-  { code: "G2", min: 60, range: "60–89", label: "Giảm nhẹ", tone: "g2" },
-  { code: "G3a", min: 45, range: "45–59", label: "Giảm nhẹ đến trung bình", tone: "g3a" },
-  { code: "G3b", min: 30, range: "30–44", label: "Giảm trung bình đến nặng", tone: "g3b" },
-  { code: "G4", min: 15, range: "15–29", label: "Giảm nặng", tone: "g4" },
-  { code: "G5", min: 0, range: "< 15", label: "Suy thận", tone: "g5" },
-];
-
-function gfrCategory(egfr) {
-  return GFR_CATEGORIES.find((c) => egfr >= c.min) ?? GFR_CATEGORIES[GFR_CATEGORIES.length - 1];
-}
-
 const MIN_BIRTH_YEAR = 1900;
-const SCR_FACTOR = 88.4; // 1 mg/dL = 88,4 µmol/L
 
 function parseAge(text) {
   const n = Number(String(text).trim());
@@ -101,12 +65,14 @@ export default function CreatinineTool() {
   }
 
   const scrMgDl = useMemo(
-    () => convertScrToMgDl(Number(scrValue), unit),
+    () => scrToMgDl(Number(scrValue), unit),
     [scrValue, unit]
   );
 
   const canCalculate =
     age !== null && age >= 18 && Number(weightKg) > 0 && Number(scrValue) > 0;
+
+  const scrWarning = scrUnitWarning(scrMgDl, unit);
 
   const cg = canCalculate ? cockcroftGault(age, Number(weightKg), sex, scrMgDl) : null;
   const epi = canCalculate ? ckdEpi2021(age, sex, scrMgDl) : null;
@@ -223,6 +189,7 @@ export default function CreatinineTool() {
                   : `= ${scrMgDl.toFixed(3)} mg/dL`
                 : " "}
             </div>
+            {scrWarning && <div className="unit-warning">⚠ {scrWarning}</div>}
           </div>
         </div>
 
@@ -260,7 +227,7 @@ export default function CreatinineTool() {
 
             <div className="result-card">
               <div className="result-title">CKD-EPI 2021</div>
-              <div className="result-value">{epi.toFixed(2)}</div>
+              <div className="result-value">{epi.toFixed(EGFR_DECIMALS)}</div>
               <div className="result-unit">mL/phút/1,73 m²</div>
               <div className="result-note">Mức lọc cầu thận ước tính</div>
             </div>

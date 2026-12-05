@@ -1,4 +1,4 @@
-name: Deploy lên GitHub Pages
+name: Deploy lên GitHub Pages và Cloudflare Pages
 
 on:
   push:
@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+        env:
+          BASE_PATH: /xetnghiemgalant/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -40,3 +42,31 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Cloudflare Pages (https://xetnghiemgalant.pages.dev) — trang chạy ở địa chỉ gốc.
+  # Cần 2 secrets trong repo: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+  # Chưa có secrets thì job này tự bỏ qua bước deploy.
+  cloudflare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      HAS_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy lên Cloudflare Pages
+        if: env.HAS_CF_TOKEN == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=xetnghiemgalant --branch=main
+      - name: Nhắc thêm secrets
+        if: env.HAS_CF_TOKEN != 'true'
+        run: echo "::warning::Chưa có CLOUDFLARE_API_TOKEN nên chưa deploy lên Cloudflare Pages."
